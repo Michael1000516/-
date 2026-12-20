@@ -1,0 +1,2513 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>雙路匯流戰術塔防 - 進階地形與無盡戰術版</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+        body {
+            background-color: #14191f;
+            color: #ffffff;
+            font-family: 'Segoe UI', 'Microsoft JhengHei', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 10px;
+        }
+        #ui-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 6px;
+            font-size: 0.92rem;
+            font-weight: bold;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+            max-width: 880px;
+        }
+        .ui-item {
+            background: #222b35;
+            padding: 6px 11px;
+            border-radius: 6px;
+            border: 1px solid #3c4b5c;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+        .btn {
+            background: #34495e;
+            color: #fff;
+            border: 1px solid #5d6d7e;
+            padding: 6px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.88rem;
+            transition: 0.18s;
+        }
+        .btn:hover:not(:disabled) {
+            background: #415b76;
+            transform: translateY(-1px);
+        }
+        .btn:disabled {
+            background: #3a3f44 !important;
+            border-color: #2c3034 !important;
+            color: #7f8c8d !important;
+            cursor: not-allowed !important;
+            transform: none !important;
+            box-shadow: none !important;
+        }
+        .btn.active:not(:disabled) {
+            background: #27ae60;
+            border-color: #2ecc71;
+            box-shadow: 0 0 10px rgba(46, 204, 113, 0.45);
+        }
+        #start-wave-btn { background: #2980b9; border-color: #3498db; }
+        #endless-btn {
+            display: none;
+            background: linear-gradient(135deg, #8e44ad, #c0392b);
+            border-color: #f1c40f;
+            color: #fff;
+            box-shadow: 0 0 12px rgba(241, 196, 15, 0.5);
+        }
+        #pause-btn { background: #e67e22; border-color: #d35400; }
+        #help-btn { background: #8e44ad; border-color: #9b59b6; }
+        #restart-btn { background: #c0392b; border-color: #e74c3c; }
+        #restart-btn:hover { background: #d9534f; }
+
+        #wave-intel-bar {
+            background: linear-gradient(90deg, rgba(26,37,48,0.95), rgba(44,62,80,0.95), rgba(26,37,48,0.95));
+            border: 1px solid #3498db;
+            color: #ecf0f1;
+            font-size: 0.86rem;
+            padding: 5px 16px;
+            border-radius: 20px;
+            margin-bottom: 8px;
+            max-width: 820px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+        }
+
+        #canvas-wrapper {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        canvas {
+            background-color: #233321;
+            border: 3px solid #4a5a6a;
+            border-radius: 8px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.65);
+            cursor: crosshair;
+        }
+        #tile-hint-bar {
+            margin-top: 6px;
+            font-size: 0.85rem;
+            color: #bdc3c7;
+            background: rgba(34, 43, 53, 0.9);
+            padding: 4px 14px;
+            border-radius: 20px;
+            border: 1px solid #3c4b5c;
+            min-height: 28px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        #controls-bar {
+            margin-top: 8px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            min-height: 44px;
+            max-width: 860px;
+        }
+        #build-menu {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        #upgrade-menu {
+            display: none;
+            background: #233140;
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 2px solid #f39c12;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+
+        /* 說明視窗 Modal 樣式 */
+        #help-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.85);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+        .modal-content {
+            background: #1f2d3a;
+            border: 2px solid #3498db;
+            border-radius: 12px;
+            width: 800px;
+            max-width: 94vw;
+            max-height: 88vh;
+            padding: 24px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.85);
+            line-height: 1.6;
+            overflow-y: auto;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #34495e;
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+        .modal-header h2 { margin: 0; color: #3498db; font-size: 1.35rem; }
+        .close-btn {
+            background: transparent;
+            border: none;
+            color: #bdc3c7;
+            font-size: 1.6rem;
+            cursor: pointer;
+        }
+        .close-btn:hover { color: #fff; }
+        .modal-section {
+            margin-bottom: 14px;
+            background: #273746;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+        }
+        .modal-section h4 {
+            color: #f1c40f;
+            margin-bottom: 8px;
+            font-size: 1.02rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .modal-section ul { padding-left: 20px; margin: 0; }
+        .modal-section li { margin-bottom: 4px; }
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 8px 0;
+            font-size: 0.84rem;
+        }
+        .info-table th, .info-table td {
+            border: 1px solid #455a64;
+            padding: 6px 8px;
+            text-align: center;
+        }
+        .info-table th { background: #1a2530; color: #f1c40f; }
+        .info-table tr:nth-child(even) { background: #22303e; }
+        .tag-blue { color: #3498db; font-weight: bold; }
+        .tag-red { color: #e74c3c; font-weight: bold; }
+        .tag-cyan { color: #00d2d3; font-weight: bold; }
+        .tag-purple { color: #bb8fce; font-weight: bold; }
+        .tag-green { color: #2ecc71; font-weight: bold; }
+        .tag-yellow { color: #f1c40f; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <div id="ui-bar">
+        <div class="ui-item">❤️ 生命: <span id="hp-display" style="color:#e74c3c;">5</span></div>
+        <div class="ui-item">💰 金幣: <span id="gold-display" style="color:#f1c40f;">220</span></div>
+        <div class="ui-item">🌊 波次: <span id="wave-display">1 / 8</span></div>
+        <div class="ui-item">🏆 最高紀錄: <span id="best-wave-display" style="color:#f39c12;">第 1 波</span></div>
+        <div class="ui-item" id="phase-badge" style="color:#2ecc71;">狀態: 整備佈局中</div>
+        <button id="start-wave-btn" class="btn">🚀 開始防守 (第 1 波)</button>
+        <button id="endless-btn" class="btn">♾️ 進入無盡生存模式</button>
+        <button id="pause-btn" class="btn">⏸️ 暫停 (Space)</button>
+        <button id="help-btn" class="btn">📖 戰術手冊</button>
+        <button id="restart-btn" class="btn">🔄 重新開始</button>
+    </div>
+
+    <div id="wave-intel-bar">
+        📡 <span id="wave-intel-text">偵察情報載入中...</span>
+    </div>
+
+    <div id="canvas-wrapper">
+        <canvas id="gameCanvas" width="800" height="520"></canvas>
+        <div id="tile-hint-bar">
+            <span id="tile-status-text">🗺️ 移動滑鼠至地圖格查看地形效果（⛰️高地：射程+25%、傷害+10% ｜ 🪨障礙物：不可建造）</span>
+        </div>
+    </div>
+
+    <div id="controls-bar">
+        <div id="build-menu">
+            <span id="build-menu-label">建造：</span>
+            <button id="btn-tower-gun" class="btn active">🔫 機槍塔 ($50)</button>
+            <button id="btn-tower-cannon" class="btn">💣 迫擊砲 ($90)</button>
+            <button id="btn-tower-frost" class="btn">❄️ 冰霜塔 ($75)</button>
+            <button id="btn-tower-plasma" class="btn">⚡ 電漿塔 ($100)</button>
+        </div>
+
+        <div id="upgrade-menu">
+            <span id="tower-info-text" style="color:#f1c40f; font-weight:bold;">已選取防禦塔</span>
+            <button id="btn-target-mode" class="btn" style="background:#8e44ad; border-color:#9b59b6;">🎯 優先: 最前</button>
+            <button id="btn-upgrade-tower" class="btn" style="background:#27ae60; border-color:#2ecc71;">升級 ($60)</button>
+            <button id="btn-move-tower" class="btn" style="background:#3498db; border-color:#2980b9;">📍 免費搬遷 (剩1次)</button>
+            <button id="btn-sell-tower" class="btn" style="background:#c0392b; border-color:#e74c3c;">拆除 (退款)</button>
+            <button id="btn-close-upgrade" class="btn" style="padding:4px 8px;">✕</button>
+        </div>
+    </div>
+
+    <!-- 進階戰術手冊彈窗 -->
+    <div id="help-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📖 雙路匯流戰術塔防 - 完整作戰手冊</h2>
+                <button class="close-btn" id="modal-close-btn">✕</button>
+            </div>
+
+            <div class="modal-section">
+                <h4>🗺️ 地圖、搬遷經濟與索敵戰術規則</h4>
+                <ul>
+                    <li><strong>雙路徑匯流</strong>：敵軍會從左側<strong>北線（A路）</strong>與<strong>南線（B路）</strong>進軍，於地圖中央匯流後直撲右側主基地。</li>
+                    <li><strong>⛰️ 高地戰術台（金色符文岩台）</strong>：建在高地上的防禦塔獲得 <strong>+25% 射程</strong> 與 <strong>+10% 傷害</strong> 加成！</li>
+                    <li><strong>📍 戰術搬遷限制與成本</strong>：每波整備階段享有 <strong>1 次免費搬遷</strong>；同波次若需再次搬遷，需支付該塔<strong>累計總造價 20%</strong> 的搬遷費。</li>
+                    <li><strong>🎯 獨立索敵優先級（整備期限定）</strong>：於整備階段點擊防禦塔可切換四種索敵模式（<strong>最前 / 血量最高 / 護盾優先 / 殘血收頭</strong>）。<strong>注意：一旦開始防守交戰，包含索敵模式在內的所有操作皆會全面鎖定！</strong>請務必在開戰前根據上方偵察預告設定妥當。</li>
+                    <li><strong>♾️ 無盡生存模式</strong>：突破第 8 波終極魔王後可開啟無盡挑戰，敵軍血量與護盾隨波次指數暴增，每 3 波出現強化魔王，並自動記錄最高波數！</li>
+                </ul>
+            </div>
+
+            <div class="modal-section">
+                <h4>🏹 四大防禦塔數值與克制分工</h4>
+                <table class="info-table">
+                    <tr>
+                        <th>塔種</th>
+                        <th>建置 / 升級費用</th>
+                        <th>基礎傷害 (Lv1→3)</th>
+                        <th>基礎射程</th>
+                        <th>戰術定位與特殊效果</th>
+                    </tr>
+                    <tr>
+                        <td class="tag-blue">🔫 機槍塔</td>
+                        <td>$50 / $60 / $120</td>
+                        <td>24 → 48 → 85</td>
+                        <td>135 → 180</td>
+                        <td>高射速單體點殺，升級後增加砲管數，適合清理殘血與快速點殺醫療無人機。</td>
+                    </tr>
+                    <tr>
+                        <td class="tag-red">💣 迫擊砲塔</td>
+                        <td>$90 / $100 / $160</td>
+                        <td>58 → 115 → 195</td>
+                        <td>155 → 205</td>
+                        <td>大範圍爆炸傷害（濺射半徑 65→100），專門轟炸匯流點與被減速的密集敵群。</td>
+                    </tr>
+                    <tr>
+                        <td class="tag-cyan">❄️ 冰霜塔</td>
+                        <td>$75 / $90 / $140</td>
+                        <td>12 → 22 → 35</td>
+                        <td>130 → 170</td>
+                        <td>範圍寒冰脈衝，使敵軍<strong>移動速度降低 45%（Lv.3 降至 58%）</strong>，完美克制快兵並延長火力輸出時間。</td>
+                    </tr>
+                    <tr>
+                        <td class="tag-purple">⚡ 電漿塔</td>
+                        <td>$100 / $120 / $180</td>
+                        <td>38 → 72 → 125</td>
+                        <td>150 → 195</td>
+                        <td>高能穿透光束：對<strong>藍色能量護盾造成 2.5~2.8 倍過載傷害</strong>，且攻擊紅血時<strong>無視 70~85% 護甲</strong>！</td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="modal-section">
+                <h4>👾 敵軍編制與應對策略（第 4 波起享波次強化加成）</h4>
+                <table class="info-table">
+                    <tr>
+                        <th>敵人名稱</th>
+                        <th>外觀特徵</th>
+                        <th>基礎血量 / 護盾</th>
+                        <th>速度 / 護甲</th>
+                        <th>特殊能力與應對建議</th>
+                    </tr>
+                    <tr>
+                        <td>普通兵</td>
+                        <td class="tag-red">紅色圓球</td>
+                        <td>130 HP / 無</td>
+                        <td>1.3 / 0</td>
+                        <td>基礎步兵，中後期隨波次倍率大幅提升血量與護甲。</td>
+                    </tr>
+                    <tr>
+                        <td>斥候快兵</td>
+                        <td class="tag-yellow">橘色疾速球</td>
+                        <td>110 HP / 無</td>
+                        <td>2.55 / 0</td>
+                        <td>速度極快，中後期成群衝鋒極易漏怪；務必在彎道配置<strong>冰霜塔＋迫擊砲</strong>。</td>
+                    </tr>
+                    <tr>
+                        <td>重裝護盾怪</td>
+                        <td class="tag-cyan">青色發光護盾</td>
+                        <td>460 HP / 380 盾</td>
+                        <td>1.10 / 12</td>
+                        <td>厚實藍盾與高減傷護甲，務必在整備期將<strong>電漿塔設為「護盾優先」</strong>快速破盾。</td>
+                    </tr>
+                    <tr>
+                        <td>醫療無人機</td>
+                        <td class="tag-green">翠綠十字光環</td>
+                        <td>320 HP / 120 盾</td>
+                        <td>1.28 / 6</td>
+                        <td>每隔 1.9 秒釋放強效治療波，為周圍 95px 友軍恢復 <strong>75 HP 與 50 護盾</strong>（隨波次成長）！需優先點殺。</td>
+                    </tr>
+                    <tr>
+                        <td>終極紫晶魔王</td>
+                        <td class="tag-purple">巨型紫金領主</td>
+                        <td>6800 HP / 1600 盾</td>
+                        <td>0.72 / 40</td>
+                        <td>第 8 波實戰達 <strong>8500 HP / 2200 盾</strong>，具 60% 減速抗性，進終點直接扣 5 點生命！</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========================
+        // 音效引擎 (Web Audio API)
+        // ========================
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        // ========================
+        // 畫布、網格與雙路徑地形系統
+        // ========================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const TILE_SIZE = 40;
+        const GRID_COLS = canvas.width / TILE_SIZE;  // 20
+        const GRID_ROWS = canvas.height / TILE_SIZE; // 13
+        const ROAD_WIDTH = 38;
+        const TOWER_RADIUS = 15;
+
+        function gridToPixel(col, row) {
+            return {
+                x: col * TILE_SIZE + TILE_SIZE / 2,
+                y: row * TILE_SIZE + TILE_SIZE / 2
+            };
+        }
+
+        function pixelToGrid(x, y) {
+            return {
+                col: Math.floor(x / TILE_SIZE),
+                row: Math.floor(y / TILE_SIZE)
+            };
+        }
+
+        // 雙路徑匯流設計（北線 Path A 與 南線 Path B 於中央匯流）
+        const pathA = [
+            { x: 0, y: gridToPixel(0, 2).y },
+            gridToPixel(5, 2),
+            gridToPixel(5, 5),
+            gridToPixel(9, 5),
+            gridToPixel(9, 6),  // 匯流點
+            gridToPixel(13, 6),
+            gridToPixel(13, 3),
+            gridToPixel(16, 3),
+            gridToPixel(16, 8),
+            { x: canvas.width, y: gridToPixel(19, 8).y }
+        ];
+
+        const pathB = [
+            { x: 0, y: gridToPixel(0, 10).y },
+            gridToPixel(4, 10),
+            gridToPixel(4, 7),
+            gridToPixel(9, 7),
+            gridToPixel(9, 6),  // 匯流點
+            gridToPixel(13, 6),
+            gridToPixel(13, 3),
+            gridToPixel(16, 3),
+            gridToPixel(16, 8),
+            { x: canvas.width, y: gridToPixel(19, 8).y }
+        ];
+
+        const allPaths = [pathA, pathB];
+
+        const terrainGrid = Array.from({ length: GRID_ROWS }, () => Array(GRID_COLS).fill('GRASS'));
+        const decorGrid = Array.from({ length: GRID_ROWS }, () => Array(GRID_COLS).fill(null));
+
+        function isPointOnAnyRoad(px, py, buffer = (ROAD_WIDTH / 2) + 4) {
+            for (let pList of allPaths) {
+                for (let i = 0; i < pList.length - 1; i++) {
+                    const p1 = pList[i];
+                    const p2 = pList[i + 1];
+                    const minX = Math.min(p1.x, p2.x) - buffer;
+                    const maxX = Math.max(p1.x, p2.x) + buffer;
+                    const minY = Math.min(p1.y, p2.y) - buffer;
+                    const maxY = Math.max(p1.y, p2.y) + buffer;
+                    if (px >= minX && px <= maxX && py >= minY && py <= maxY) return true;
+                }
+            }
+            return false;
+        }
+
+        function markRoadTiles() {
+            for (let r = 0; r < GRID_ROWS; r++) {
+                for (let c = 0; c < GRID_COLS; c++) {
+                    const pt = gridToPixel(c, r);
+                    if (isPointOnAnyRoad(pt.x, pt.y, 18)) {
+                        terrainGrid[r][c] = 'ROAD';
+                    }
+                }
+            }
+        }
+
+        const obstacleCoords = [
+            [6, 3], [6, 4],
+            [5, 8], [5, 9],
+            [11, 5], [12, 5],
+            [14, 4], [15, 5],
+            [17, 6], [17, 7]
+        ];
+
+        const highGroundCoords = [
+            [2, 4], [2, 8],
+            [7, 1], [7, 11],
+            [8, 6],
+            [11, 8], [14, 7],
+            [18, 4]
+        ];
+
+        function initTerrain() {
+            for (let r = 0; r < GRID_ROWS; r++) {
+                for (let c = 0; c < GRID_COLS; c++) {
+                    terrainGrid[r][c] = 'GRASS';
+                }
+            }
+            markRoadTiles();
+
+            obstacleCoords.forEach(([c, r], idx) => {
+                if (terrainGrid[r] && terrainGrid[r][c] === 'GRASS') {
+                    terrainGrid[r][c] = 'OBSTACLE';
+                    decorGrid[r][c] = idx % 2 === 0 ? 'ROCK' : 'WATER';
+                }
+            });
+
+            highGroundCoords.forEach(([c, r]) => {
+                if (terrainGrid[r] && terrainGrid[r][c] === 'GRASS') {
+                    terrainGrid[r][c] = 'HIGHGROUND';
+                }
+            });
+
+            for (let r = 0; r < GRID_ROWS; r++) {
+                for (let c = 0; c < GRID_COLS; c++) {
+                    if (terrainGrid[r][c] === 'GRASS') {
+                        const hash = (r * 31 + c * 17) % 10;
+                        if (hash < 4) {
+                            decorGrid[r][c] = {
+                                type: 'TUFT',
+                                ox: ((r * 13 + c * 7) % 20) - 10,
+                                oy: ((r * 19 + c * 11) % 20) - 10,
+                                hasFlower: hash === 1
+                            };
+                        }
+                    }
+                }
+            }
+        }
+
+        const roadPebbles = [];
+        function generateRoadDetails() {
+            roadPebbles.length = 0;
+            allPaths.forEach((pList, pIdx) => {
+                for (let i = 0; i < pList.length - 1; i++) {
+                    const p1 = pList[i];
+                    const p2 = pList[i + 1];
+                    const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+                    const steps = Math.floor(dist / 22);
+                    for (let s = 1; s < steps; s++) {
+                        const t = s / steps;
+                        const seed = (pIdx * 100 + i * 37 + s * 13);
+                        const offset = ((seed % 24) - 12);
+                        const perpX = -(p2.y - p1.y) / dist;
+                        const perpY = (p2.x - p1.x) / dist;
+                        roadPebbles.push({
+                            x: p1.x + (p2.x - p1.x) * t + perpX * offset,
+                            y: p1.y + (p2.y - p1.y) * t + perpY * offset,
+                            r: 1.5 + (seed % 3),
+                            color: seed % 2 === 0 ? 'rgba(62, 47, 38, 0.35)' : 'rgba(215, 195, 175, 0.25)'
+                        });
+                    }
+                }
+            });
+        }
+
+        initTerrain();
+        generateRoadDetails();
+
+        // ========================
+        // 遊戲狀態、搬遷經濟與索敵設定
+        // ========================
+        let baseHp = 5;
+        let maxBaseHp = 5;
+        let gold = 220;
+        let currentWaveIndex = 0;
+        let isEndless = false;
+        let freeMovesRemaining = 1;
+        let bestWaveRecord = 1;
+        try {
+            bestWaveRecord = parseInt(localStorage.getItem('td_dual_lane_best_wave') || '1', 10) || 1;
+        } catch (e) {
+            bestWaveRecord = 1;
+        }
+
+        function updateBestWaveRecord(waveNum) {
+            if (waveNum > bestWaveRecord) {
+                bestWaveRecord = waveNum;
+                try {
+                    localStorage.setItem('td_dual_lane_best_wave', String(bestWaveRecord));
+                } catch (e) {}
+            }
+        }
+
+        function getMoveCost(tower) {
+            if (!tower) return 0;
+            return freeMovesRemaining > 0 ? 0 : Math.ceil(tower.totalInvested * 0.20);
+        }
+
+        const TARGET_MODES = ['FIRST', 'STRONGEST', 'SHIELDED', 'WEAKEST'];
+        const TARGET_MODE_LABELS = {
+            FIRST: '🎯 優先: 最前',
+            STRONGEST: '🎯 優先: 血量最高',
+            SHIELDED: '🎯 優先: 護盾優先',
+            WEAKEST: '🎯 優先: 殘血收頭'
+        };
+
+        let isPaused = false;
+        let selectedTowerType = 'GUN';
+        let selectedTower = null;
+        let movingTower = null;
+        let gameState = 'WAITING_START';
+
+        let mouseX = -100;
+        let mouseY = -100;
+        let isMouseOverCanvas = false;
+        let globalTick = 0;
+
+        const towers = [];
+        const enemies = [];
+        const projectiles = [];
+        const explosions = [];
+        const particles = [];
+        const scorchMarks = [];
+        const floatingTexts = [];
+        const laserBeams = [];
+
+        const towerStats = {
+            GUN: [
+                { cost: 50, damage: 24, range: 135, cooldown: 28 },
+                { cost: 60, damage: 48, range: 158, cooldown: 23 },
+                { cost: 120, damage: 85, range: 180, cooldown: 18 }
+            ],
+            CANNON: [
+                { cost: 90, damage: 58, range: 155, cooldown: 64, splash: 65 },
+                { cost: 100, damage: 115, range: 180, cooldown: 54, splash: 82 },
+                { cost: 160, damage: 195, range: 205, cooldown: 45, splash: 100 }
+            ],
+            FROST: [
+                { cost: 75, damage: 12, range: 130, cooldown: 48, splash: 58, slowFactor: 0.55, slowDuration: 150 },
+                { cost: 90, damage: 22, range: 150, cooldown: 42, splash: 72, slowFactor: 0.50, slowDuration: 180 },
+                { cost: 140, damage: 35, range: 170, cooldown: 36, splash: 88, slowFactor: 0.42, slowDuration: 210 }
+            ],
+            PLASMA: [
+                { cost: 100, damage: 38, range: 150, cooldown: 42, shieldMult: 2.5, armorPierce: 0.7 },
+                { cost: 120, damage: 72, range: 172, cooldown: 35, shieldMult: 2.6, armorPierce: 0.75 },
+                { cost: 180, damage: 125, range: 195, cooldown: 28, shieldMult: 2.8, armorPierce: 0.85 }
+            ]
+        };
+
+        function checkValidGridPlacement(col, row, excludeTower = null) {
+            if (col < 0 || col >= GRID_COLS || row < 0 || row >= GRID_ROWS) return false;
+            const tile = terrainGrid[row][col];
+            if (tile !== 'GRASS' && tile !== 'HIGHGROUND') return false;
+            for (let t of towers) {
+                if (t !== excludeTower && t.col === col && t.row === row) return false;
+            }
+            return true;
+        }
+
+        // ========================
+        // 粒子與視覺特效類別
+        // ========================
+        class Particle {
+            constructor(x, y, vx, vy, color, size, life, gravity = 0) {
+                this.x = x;
+                this.y = y;
+                this.vx = vx;
+                this.vy = vy;
+                this.color = color;
+                this.size = size;
+                this.life = life;
+                this.maxLife = life;
+                this.gravity = gravity;
+            }
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += this.gravity;
+                this.life--;
+                return this.life <= 0;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.life / this.maxLife);
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        class FloatingText {
+            constructor(x, y, text, color) {
+                this.x = x;
+                this.y = y;
+                this.text = text;
+                this.color = color;
+                this.life = 42;
+                this.maxLife = 42;
+            }
+            update() {
+                this.y -= 0.65;
+                this.life--;
+                return this.life <= 0;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.life / this.maxLife);
+                ctx.font = 'bold 11px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = '#000';
+                ctx.fillText(this.text, this.x + 1, this.y + 1);
+                ctx.fillStyle = this.color;
+                ctx.fillText(this.text, this.x, this.y);
+                ctx.restore();
+            }
+        }
+
+        class ScorchMark {
+            constructor(x, y, radius) {
+                this.x = x;
+                this.y = y;
+                this.radius = radius * 0.55;
+                this.life = 220;
+                this.maxLife = 220;
+            }
+            update() {
+                this.life--;
+                return this.life <= 0;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = (this.life / this.maxLife) * 0.35;
+                ctx.fillStyle = '#1b1410';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        class Explosion {
+            constructor(x, y, radius, color = '#e67e22') {
+                this.x = x;
+                this.y = y;
+                this.maxRadius = radius;
+                this.currentRadius = 6;
+                this.alpha = 1;
+                this.color = color;
+            }
+            update() {
+                this.currentRadius += (this.maxRadius - this.currentRadius) * 0.26;
+                this.alpha -= 0.08;
+                return this.alpha <= 0;
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, this.alpha);
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.currentRadius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 2;
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        function spawnBurstParticles(x, y, count, colors, speedMin, speedMax, sizeMin, sizeMax, life) {
+            for (let i = 0; i < count; i++) {
+                const ang = Math.random() * Math.PI * 2;
+                const spd = speedMin + Math.random() * (speedMax - speedMin);
+                const col = colors[Math.floor(Math.random() * colors.length)];
+                const sz = sizeMin + Math.random() * (sizeMax - sizeMin);
+                particles.push(new Particle(x, y, Math.cos(ang) * spd, Math.sin(ang) * spd, col, sz, life));
+            }
+        }
+
+        // 支援雙路線交替出兵的波次產生器
+        function createInterleavedWave(configs) {
+            const queue = [];
+            const lists = configs.map(cfg => {
+                const arr = [];
+                for (let i = 0; i < cfg.count; i++) {
+                    const lane = cfg.lane === 'BOTH' ? (i % 2 === 0 ? 'A' : 'B') : (cfg.lane || 'A');
+                    arr.push({ type: cfg.type, delay: cfg.delay, lane });
+                }
+                return arr;
+            });
+            let active = true;
+            while (active) {
+                active = false;
+                for (let list of lists) {
+                    if (list.length > 0) {
+                        queue.push(list.shift());
+                        active = true;
+                    }
+                }
+            }
+            return queue;
+        }
+
+        // 標準 8 波定義（第 4~8 波大幅強化編制密度與精英數量）
+        const waveDefinitions = [
+            // 第 1 波：雙路普通兵試探
+            () => createInterleavedWave([
+                { type: 'NORMAL', count: 8, delay: 65, lane: 'BOTH' }
+            ]),
+            // 第 2 波：雙路普通兵 + 斥候快兵
+            () => createInterleavedWave([
+                { type: 'NORMAL', count: 8, delay: 48, lane: 'BOTH' },
+                { type: 'FAST', count: 6, delay: 44, lane: 'BOTH' }
+            ]),
+            // 第 3 波：重裝護盾先鋒登場
+            () => createInterleavedWave([
+                { type: 'SHIELDED', count: 6, delay: 52, lane: 'BOTH' },
+                { type: 'NORMAL', count: 10, delay: 35, lane: 'BOTH' }
+            ]),
+            // 第 4 波 (強化 ×1.18)：護盾陣列＋雙路醫療無人機支援
+            () => createInterleavedWave([
+                { type: 'SHIELDED', count: 8, delay: 44, lane: 'BOTH' },
+                { type: 'HEALER', count: 5, delay: 54, lane: 'BOTH' },
+                { type: 'NORMAL', count: 12, delay: 30, lane: 'BOTH' }
+            ]),
+            // 第 5 波 (強化 ×1.38)：高速斥候狂潮＋重盾醫療推進
+            () => createInterleavedWave([
+                { type: 'FAST', count: 16, delay: 22, lane: 'BOTH' },
+                { type: 'SHIELDED', count: 8, delay: 38, lane: 'BOTH' },
+                { type: 'HEALER', count: 6, delay: 48, lane: 'BOTH' }
+            ]),
+            // 第 6 波 (強化 ×1.65)：重裝裝甲護盾長龍＋密集醫療團
+            () => createInterleavedWave([
+                { type: 'SHIELDED', count: 14, delay: 32, lane: 'BOTH' },
+                { type: 'HEALER', count: 8, delay: 40, lane: 'BOTH' },
+                { type: 'FAST', count: 14, delay: 22, lane: 'BOTH' }
+            ]),
+            // 第 7 波 (強化 ×1.95)：全兵種高壓總攻
+            () => createInterleavedWave([
+                { type: 'SHIELDED', count: 16, delay: 28, lane: 'BOTH' },
+                { type: 'HEALER', count: 10, delay: 36, lane: 'BOTH' },
+                { type: 'NORMAL', count: 16, delay: 20, lane: 'BOTH' },
+                { type: 'FAST', count: 16, delay: 18, lane: 'BOTH' }
+            ]),
+            // 第 8 波 (強化 ×2.25)：終極決戰（精銳護盾前鋒 + 強化紫晶魔王＆親衛醫療群 + 疾風後衛）
+            () => {
+                const vanguard = createInterleavedWave([
+                    { type: 'SHIELDED', count: 12, delay: 26, lane: 'BOTH' },
+                    { type: 'FAST', count: 12, delay: 18, lane: 'BOTH' }
+                ]);
+                const bossGroup = [
+                    { type: 'HEALER', delay: 32, lane: 'A' },
+                    { type: 'HEALER', delay: 24, lane: 'B' },
+                    { type: 'BOSS', delay: 28, lane: 'A' },
+                    { type: 'HEALER', delay: 24, lane: 'A' },
+                    { type: 'HEALER', delay: 24, lane: 'B' }
+                ];
+                const rearguard = createInterleavedWave([
+                    { type: 'SHIELDED', count: 12, delay: 26, lane: 'BOTH' },
+                    { type: 'HEALER', count: 6, delay: 38, lane: 'BOTH' },
+                    { type: 'FAST', count: 14, delay: 18, lane: 'BOTH' }
+                ]);
+                return vanguard.concat(bossGroup, rearguard);
+            }
+        ];
+
+        // 取得指定波次的動態屬性成長倍率（第 4 波起顯著強化，無盡模式指數飆升）
+        function getWaveScaling(waveIdx) {
+            const midLateTable = [
+                { hpMult: 1.00, armorBonus: 0, speedMult: 1.00 }, // Wave 1 (idx 0)
+                { hpMult: 1.00, armorBonus: 0, speedMult: 1.00 }, // Wave 2 (idx 1)
+                { hpMult: 1.05, armorBonus: 1, speedMult: 1.00 }, // Wave 3 (idx 2)
+                { hpMult: 1.18, armorBonus: 2, speedMult: 1.03 }, // Wave 4 (idx 3)
+                { hpMult: 1.38, armorBonus: 4, speedMult: 1.06 }, // Wave 5 (idx 4)
+                { hpMult: 1.65, armorBonus: 6, speedMult: 1.09 }, // Wave 6 (idx 5)
+                { hpMult: 1.95, armorBonus: 9, speedMult: 1.12 }, // Wave 7 (idx 6)
+                { hpMult: 2.25, armorBonus: 12, speedMult: 1.15 } // Wave 8 (idx 7)
+            ];
+            if (waveIdx < midLateTable.length) {
+                return midLateTable[waveIdx];
+            }
+            const endlessLevel = waveIdx - 7; // Wave 9 = 1
+            return {
+                hpMult: 2.25 * Math.pow(1.28, endlessLevel),
+                armorBonus: 12 + endlessLevel * 3.5,
+                speedMult: Math.min(1.42, 1.15 + endlessLevel * 0.03)
+            };
+        }
+
+        // 動態生成無盡生存波次 (Wave 9+)
+        function generateEndlessWaveQueue(waveIdx) {
+            const endlessLevel = waveIdx - 7; // 第9波 = 1
+            const hasBoss = (endlessLevel % 3 === 0);
+            const vanguard = createInterleavedWave([
+                { type: 'SHIELDED', count: 14 + endlessLevel * 3, delay: Math.max(14, 28 - endlessLevel), lane: 'BOTH' },
+                { type: 'FAST', count: 14 + endlessLevel * 2, delay: Math.max(12, 20 - endlessLevel), lane: 'BOTH' },
+                { type: 'HEALER', count: 6 + Math.floor(endlessLevel * 2), delay: Math.max(20, 38 - endlessLevel), lane: 'BOTH' }
+            ]);
+            if (hasBoss) {
+                const bossCount = 1 + Math.floor(endlessLevel / 4);
+                const bossGroup = [];
+                for (let b = 0; b < bossCount; b++) {
+                    bossGroup.push({ type: 'HEALER', delay: 24, lane: b % 2 === 0 ? 'A' : 'B' });
+                    bossGroup.push({ type: 'BOSS', delay: 32, lane: b % 2 === 0 ? 'A' : 'B' });
+                    bossGroup.push({ type: 'HEALER', delay: 24, lane: b % 2 === 0 ? 'B' : 'A' });
+                }
+                return vanguard.concat(bossGroup);
+            }
+            return vanguard;
+        }
+
+        function getWaveQueueByIndex(waveIdx) {
+            if (waveIdx < waveDefinitions.length) {
+                return waveDefinitions[waveIdx]();
+            }
+            return generateEndlessWaveQueue(waveIdx);
+        }
+
+        // 計算下波敵軍情報預告字串
+        function updateWaveIntelBanner() {
+            const intelEl = document.getElementById('wave-intel-text');
+            if (gameState === 'VICTORY') {
+                intelEl.innerHTML = '🎉 <strong style="color:#2ecc71;">恭喜守住全部 8 波高壓攻勢！</strong> 可點擊上方「♾️ 進入無盡生存模式」繼續挑戰極限！';
+                return;
+            }
+            if (gameState === 'GAMEOVER') {
+                intelEl.innerHTML = `💀 防線於第 ${currentWaveIndex + 1} 波失守，點擊「重新開始」調整高地與索敵配置再戰！`;
+                return;
+            }
+
+            const previewQueue = getWaveQueueByIndex(currentWaveIndex);
+            const counts = { NORMAL: 0, FAST: 0, SHIELDED: 0, HEALER: 0, BOSS: 0 };
+            let laneACount = 0, laneBCount = 0;
+            previewQueue.forEach(item => {
+                counts[item.type] = (counts[item.type] || 0) + 1;
+                if (item.lane === 'B') laneBCount++;
+                else laneACount++;
+            });
+
+            const parts = [];
+            if (counts.NORMAL) parts.push(`<span class="tag-red">普通兵×${counts.NORMAL}</span>`);
+            if (counts.FAST) parts.push(`<span class="tag-yellow">斥候快兵×${counts.FAST}</span>`);
+            if (counts.SHIELDED) parts.push(`<span class="tag-cyan">重裝護盾怪×${counts.SHIELDED}</span>`);
+            if (counts.HEALER) parts.push(`<span class="tag-green">醫療無人機×${counts.HEALER}</span>`);
+            if (counts.BOSS) parts.push(`<span class="tag-purple">★終極紫晶魔王×${counts.BOSS}</span>`);
+
+            const scaling = getWaveScaling(currentWaveIndex);
+            const scaleMult = scaling.hpMult > 1.0
+                ? ` <span style="color:#f39c12;">[波次強化: 血盾×${scaling.hpMult.toFixed(2)} / 護甲+${Math.round(scaling.armorBonus)}]</span>`
+                : '';
+            const phasePrefix = (gameState === 'SPAWNING' || gameState === 'CLEANUP') ? '⚔️ 當前交戰波次' : '📢 下波敵軍預告';
+
+            intelEl.innerHTML = `${phasePrefix} (第 ${currentWaveIndex + 1} 波)${scaleMult}：${parts.join(' ＋ ')} ｜ 路線: 北A(${laneACount}) / 南B(${laneBCount})`;
+        }
+
+        const Sound = {
+            gunShoot() {
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(480, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(130, audioCtx.currentTime + 0.07);
+                gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.07);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.07);
+            },
+            cannonLaunch() {
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(170, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(55, audioCtx.currentTime + 0.14);
+                gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.14);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.14);
+            },
+            cannonExplode() {
+                if (!audioCtx) return;
+                const bufferSize = audioCtx.sampleRate * 0.28;
+                const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+                const noise = audioCtx.createBufferSource();
+                noise.buffer = buffer;
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(300, audioCtx.currentTime);
+                filter.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.28);
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.28, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, audioCtx.currentTime + 0.28);
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+                noise.start();
+                noise.stop(audioCtx.currentTime + 0.28);
+            },
+            frostPulse() {
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(920, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(540, audioCtx.currentTime + 0.14);
+                gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.14);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.14);
+            },
+            plasmaZap() {
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(760, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(190, audioCtx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.11, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.12);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.12);
+            },
+            healPulse() {
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(660, audioCtx.currentTime + 0.16);
+                gain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.16);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.16);
+            },
+            shieldBreak() {
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(220, audioCtx.currentTime + 0.18);
+                gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.18);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.18);
+            },
+            buildOrUpgrade() {
+                if (!audioCtx) return;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(340, audioCtx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(680, audioCtx.currentTime + 0.12);
+                gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+                gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.12);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + 0.12);
+            }
+        };
+
+        // ========================
+        // 敵軍類別（中後期顯著強化與無盡指數成長）
+        // ========================
+        class Enemy {
+            constructor(type, lane = 'A') {
+                this.route = lane === 'B' ? pathB : pathA;
+                this.lane = lane;
+                this.x = this.route[0].x;
+                this.y = this.route[0].y;
+                this.targetIndex = 1;
+                this.distanceTraveled = 0;
+                this.type = type;
+                this.armor = 0;
+                this.shield = 0;
+                this.maxShield = 0;
+                this.slowTimer = 0;
+                this.slowFactor = 1;
+                this.healCooldown = 95;
+                this.healPulseVisual = 0;
+
+                const isLateGame = currentWaveIndex >= 4;
+                const scaling = getWaveScaling(currentWaveIndex);
+                const hpMult = scaling.hpMult;
+                const armorBonus = scaling.armorBonus;
+                const speedMult = scaling.speedMult;
+
+                if (type === 'FAST') {
+                    this.baseSpeed = 2.55 * speedMult;
+                    this.maxHp = Math.round(110 * hpMult);
+                    this.radius = 9;
+                    this.color = '#e67e22';
+                    this.reward = isLateGame ? 6 : 10;
+                    this.armor = Math.round(armorBonus * 0.35);
+                } else if (type === 'SHIELDED') {
+                    this.baseSpeed = 1.10 * speedMult;
+                    this.maxHp = Math.round(460 * hpMult);
+                    this.maxShield = Math.round(380 * hpMult);
+                    this.shield = this.maxShield;
+                    this.radius = 15;
+                    this.color = '#546e7a';
+                    this.reward = isLateGame ? 12 : 18;
+                    this.armor = Math.round(12 + armorBonus);
+                } else if (type === 'HEALER') {
+                    this.baseSpeed = 1.28 * speedMult;
+                    this.maxHp = Math.round(320 * hpMult);
+                    this.maxShield = Math.round(120 * hpMult);
+                    this.shield = this.maxShield;
+                    this.radius = 13;
+                    this.color = '#27ae60';
+                    this.reward = isLateGame ? 14 : 20;
+                    this.armor = Math.round(6 + armorBonus * 0.7);
+                    this.healRadius = 95;
+                    this.healHpAmount = Math.round(75 * Math.sqrt(hpMult));
+                    this.healShieldAmount = Math.round(50 * Math.sqrt(hpMult));
+                } else if (type === 'BOSS') {
+                    // 第 8 波 (hpMult 2.25) 時基礎 6800 搭配專屬倍率使第 8 波魔王達 ~8500 HP / 2200 盾，無盡模式再依指數倍增
+                    const bossMult = currentWaveIndex <= 7 ? 1.25 : (1.25 * Math.pow(1.28, currentWaveIndex - 7));
+                    this.baseSpeed = 0.72 * Math.min(1.25, speedMult);
+                    this.maxHp = Math.round(6800 * bossMult);
+                    this.maxShield = Math.round(1600 * bossMult);
+                    this.shield = this.maxShield;
+                    this.radius = 25;
+                    this.color = '#8e44ad';
+                    this.reward = 140;
+                    this.armor = Math.round(40 + armorBonus * 1.4);
+                } else {
+                    this.baseSpeed = 1.32 * speedMult;
+                    this.maxHp = Math.round(135 * hpMult);
+                    this.radius = 12;
+                    this.color = '#e74c3c';
+                    this.reward = isLateGame ? 7 : 12;
+                    this.armor = Math.round(armorBonus * 0.5);
+                }
+                this.hp = this.maxHp;
+            }
+
+            applySlow(factor, duration) {
+                if (this.type === 'BOSS') {
+                    // 強化魔王具備 60% 減速抗性
+                    factor = 1 - (1 - factor) * 0.40;
+                }
+                if (this.slowTimer <= 0 || factor < this.slowFactor) {
+                    this.slowFactor = factor;
+                }
+                this.slowTimer = Math.max(this.slowTimer, duration);
+            }
+
+            takeDamage(rawDamage, options = {}) {
+                const shieldMult = options.shieldMult || 1;
+                const armorPierce = options.armorPierce || 0;
+
+                if (this.shield > 0) {
+                    const effectiveShieldDmg = rawDamage * shieldMult;
+                    spawnBurstParticles(this.x, this.y, 4, ['#00d2d3', '#81ecec'], 0.8, 2.4, 1.5, 3, 14);
+                    if (this.shield >= effectiveShieldDmg) {
+                        this.shield -= effectiveShieldDmg;
+                        if (this.shield <= 0) {
+                            this.shield = 0;
+                            Sound.shieldBreak();
+                            spawnBurstParticles(this.x, this.y, 14, ['#00d2d3', '#ffffff'], 1.5, 4.2, 2, 4, 22);
+                            floatingTexts.push(new FloatingText(this.x, this.y - 16, '破盾!', '#00d2d3'));
+                        }
+                        return;
+                    } else {
+                        const leftover = (effectiveShieldDmg - this.shield) / shieldMult;
+                        this.shield = 0;
+                        Sound.shieldBreak();
+                        spawnBurstParticles(this.x, this.y, 14, ['#00d2d3', '#ffffff'], 1.5, 4.2, 2, 4, 22);
+                        floatingTexts.push(new FloatingText(this.x, this.y - 16, '破盾!', '#00d2d3'));
+                        const effectiveArmor = this.armor * (1 - armorPierce);
+                        const actualDamage = Math.max(3, leftover - effectiveArmor);
+                        this.hp -= actualDamage;
+                        return;
+                    }
+                }
+
+                const effectiveArmor = this.armor * (1 - armorPierce);
+                const actualDamage = Math.max(3, rawDamage - effectiveArmor);
+                this.hp -= actualDamage;
+                if (options.isPlasma) {
+                    spawnBurstParticles(this.x, this.y, 5, ['#bb8fce', '#00d2d3'], 1, 3, 1.5, 3, 15);
+                }
+            }
+
+            performHealing() {
+                let healedAnyone = false;
+                const hpGain = this.healHpAmount || 75;
+                const shieldGain = this.healShieldAmount || 50;
+                for (let ally of enemies) {
+                    const d = Math.hypot(ally.x - this.x, ally.y - this.y);
+                    if (d <= this.healRadius) {
+                        const selfFactor = ally === this ? 0.45 : 1.0;
+                        if (ally.hp < ally.maxHp) {
+                            ally.hp = Math.min(ally.maxHp, ally.hp + hpGain * selfFactor);
+                            healedAnyone = true;
+                        }
+                        if (ally.maxShield > 0 && ally.shield < ally.maxShield) {
+                            ally.shield = Math.min(ally.maxShield, ally.shield + shieldGain * selfFactor);
+                            healedAnyone = true;
+                        }
+                        if (healedAnyone && ally !== this) {
+                            spawnBurstParticles(ally.x, ally.y, 3, ['#2ecc71', '#a3e4d7'], 0.4, 1.4, 2, 3.5, 20);
+                        }
+                    }
+                }
+                if (healedAnyone) {
+                    this.healPulseVisual = 24;
+                    Sound.healPulse();
+                    floatingTexts.push(new FloatingText(this.x, this.y - 18, `+治療`, '#2ecc71'));
+                }
+            }
+
+            update() {
+                if (this.slowTimer > 0) {
+                    this.slowTimer--;
+                    if (globalTick % 8 === 0) {
+                        particles.push(new Particle(
+                            this.x + (Math.random() - 0.5) * this.radius,
+                            this.y + (Math.random() - 0.5) * this.radius,
+                            0, -0.5, '#74b9ff', 2.2, 16
+                        ));
+                    }
+                } else {
+                    this.slowFactor = 1;
+                }
+
+                if (this.type === 'HEALER') {
+                    if (this.healPulseVisual > 0) this.healPulseVisual--;
+                    this.healCooldown--;
+                    if (this.healCooldown <= 0) {
+                        this.performHealing();
+                        this.healCooldown = 115; // 約 1.9 秒高頻率治療一次
+                    }
+                }
+
+                const currentSpeed = this.baseSpeed * this.slowFactor;
+                const target = this.route[this.targetIndex];
+                const dx = target.x - this.x;
+                const dy = target.y - this.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist < currentSpeed) {
+                    this.distanceTraveled += dist;
+                    this.x = target.x;
+                    this.y = target.y;
+                    this.targetIndex++;
+                    if (this.targetIndex >= this.route.length) {
+                        baseHp -= (this.type === 'BOSS' ? 5 : 1);
+                        spawnBurstParticles(this.x - 10, this.y, 18, ['#e74c3c', '#f39c12'], 1.5, 4.5, 2.5, 5, 26);
+                        return true;
+                    }
+                } else {
+                    this.distanceTraveled += currentSpeed;
+                    this.x += (dx / dist) * currentSpeed;
+                    this.y += (dy / dist) * currentSpeed;
+                }
+                return false;
+            }
+
+            draw() {
+                if (this.type === 'HEALER') {
+                    ctx.save();
+                    ctx.strokeStyle = this.healPulseVisual > 0
+                        ? `rgba(46, 204, 113, ${this.healPulseVisual / 24})`
+                        : 'rgba(46, 204, 113, 0.22)';
+                    ctx.fillStyle = this.healPulseVisual > 0
+                        ? `rgba(46, 204, 113, ${(this.healPulseVisual / 24) * 0.16})`
+                        : 'rgba(46, 204, 113, 0.04)';
+                    ctx.lineWidth = this.healPulseVisual > 0 ? 2.5 : 1;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.healRadius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (this.slowTimer > 0) {
+                    ctx.fillStyle = 'rgba(116, 185, 255, 0.42)';
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+
+                if (this.type === 'HEALER') {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(this.x - 2, this.y - 6, 4, 12);
+                    ctx.fillRect(this.x - 6, this.y - 2, 12, 4);
+                }
+
+                if (this.shield > 0) {
+                    ctx.save();
+                    ctx.lineWidth = 3.2;
+                    ctx.strokeStyle = '#00d2d3';
+                    ctx.shadowColor = '#00d2d3';
+                    ctx.shadowBlur = 8;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius + 3, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.restore();
+                } else if (this.armor > 0) {
+                    ctx.lineWidth = 2;
+                    ctx.strokeStyle = this.type === 'BOSS' ? '#f1c40f' : '#b0bec5';
+                    ctx.stroke();
+                }
+
+                const barW = this.radius * 2 + 8;
+                const barH = 4;
+                const barY = this.y - this.radius - 8;
+
+                ctx.fillStyle = '#181818';
+                ctx.fillRect(this.x - barW / 2, barY, barW, barH);
+                ctx.fillStyle = this.type === 'BOSS' ? '#f39c12' : '#2ecc71';
+                ctx.fillRect(this.x - barW / 2, barY, barW * Math.max(0, this.hp / this.maxHp), barH);
+
+                if (this.maxShield > 0 && this.shield > 0) {
+                    const shieldBarY = barY - 5;
+                    ctx.fillStyle = '#111';
+                    ctx.fillRect(this.x - barW / 2, shieldBarY, barW, 3);
+                    ctx.fillStyle = '#00d2d3';
+                    ctx.fillRect(this.x - barW / 2, shieldBarY, barW * (this.shield / this.maxShield), 3);
+                }
+            }
+        }
+
+        // ========================
+        // 防禦塔類別（含高地加成、4種索敵策略）
+        // ========================
+        class Tower {
+            constructor(col, row, type) {
+                this.col = col;
+                this.row = row;
+                const pos = gridToPixel(col, row);
+                this.x = pos.x;
+                this.y = pos.y;
+                this.type = type;
+                this.level = 1;
+                this.totalInvested = towerStats[type][0].cost;
+                this.timer = 0;
+                this.angle = 0;
+                this.recoil = 0;
+                this.onHighGround = false;
+                // 電漿塔預設優先打護盾，其餘預設打最前
+                this.targetMode = type === 'PLASMA' ? 'SHIELDED' : 'FIRST';
+                this.applyStats();
+            }
+
+            applyStats() {
+                this.onHighGround = (terrainGrid[this.row] && terrainGrid[this.row][this.col] === 'HIGHGROUND');
+                const cfg = towerStats[this.type][this.level - 1];
+                const rangeMult = this.onHighGround ? 1.25 : 1.0;
+                const dmgMult = this.onHighGround ? 1.10 : 1.0;
+
+                this.damage = Math.round(cfg.damage * dmgMult);
+                this.range = Math.round(cfg.range * rangeMult);
+                this.cooldown = cfg.cooldown;
+                this.splashRadius = cfg.splash || 0;
+                this.slowFactor = cfg.slowFactor || 1;
+                this.slowDuration = cfg.slowDuration || 0;
+                this.shieldMult = cfg.shieldMult || 1;
+                this.armorPierce = cfg.armorPierce || 0;
+            }
+
+            cycleTargetMode() {
+                const idx = TARGET_MODES.indexOf(this.targetMode);
+                this.targetMode = TARGET_MODES[(idx + 1) % TARGET_MODES.length];
+            }
+
+            upgrade() {
+                if (this.level >= 3) return false;
+                const nextCost = towerStats[this.type][this.level].cost;
+                if (gold >= nextCost) {
+                    gold -= nextCost;
+                    this.totalInvested += nextCost;
+                    this.level++;
+                    this.applyStats();
+                    Sound.buildOrUpgrade();
+                    spawnBurstParticles(this.x, this.y, 12, ['#f1c40f', '#ffffff'], 1, 3, 2, 3.5, 22);
+                    return true;
+                }
+                return false;
+            }
+
+            update() {
+                if (this.recoil > 0) {
+                    this.recoil = Math.max(0, this.recoil - 0.45);
+                }
+
+                const target = this.findTarget();
+                if (target) {
+                    this.angle = Math.atan2(target.y - this.y, target.x - this.x);
+                }
+
+                this.timer++;
+                if (this.timer >= this.cooldown && target) {
+                    this.fireAt(target);
+                    this.timer = 0;
+                }
+            }
+
+            fireAt(target) {
+                const muzzleX = this.x + Math.cos(this.angle) * 16;
+                const muzzleY = this.y + Math.sin(this.angle) * 16;
+
+                if (this.type === 'GUN') {
+                    this.recoil = 4;
+                    projectiles.push(new Projectile(muzzleX, muzzleY, target, this.damage, { type: 'GUN' }));
+                    Sound.gunShoot();
+                    spawnBurstParticles(muzzleX, muzzleY, 3, ['#f1c40f', '#ffffff'], 0.8, 2.2, 1.5, 2.5, 10);
+                } else if (this.type === 'CANNON') {
+                    this.recoil = 6.5;
+                    projectiles.push(new Projectile(muzzleX, muzzleY, target, this.damage, {
+                        type: 'CANNON',
+                        splashRadius: this.splashRadius
+                    }));
+                    Sound.cannonLaunch();
+                    spawnBurstParticles(muzzleX, muzzleY, 6, ['#e67e22', '#95a5a6'], 0.8, 2.5, 2, 3.5, 16);
+                } else if (this.type === 'FROST') {
+                    this.recoil = 3.5;
+                    projectiles.push(new Projectile(muzzleX, muzzleY, target, this.damage, {
+                        type: 'FROST',
+                        splashRadius: this.splashRadius,
+                        slowFactor: this.slowFactor,
+                        slowDuration: this.slowDuration
+                    }));
+                    Sound.frostPulse();
+                    spawnBurstParticles(muzzleX, muzzleY, 5, ['#74b9ff', '#dff9fb'], 0.8, 2.2, 1.8, 3, 15);
+                } else if (this.type === 'PLASMA') {
+                    this.recoil = 5;
+                    laserBeams.push({
+                        x1: muzzleX,
+                        y1: muzzleY,
+                        x2: target.x,
+                        y2: target.y,
+                        life: 10,
+                        maxLife: 10,
+                        level: this.level
+                    });
+                    target.takeDamage(this.damage, {
+                        shieldMult: this.shieldMult,
+                        armorPierce: this.armorPierce,
+                        isPlasma: true
+                    });
+                    Sound.plasmaZap();
+                    spawnBurstParticles(muzzleX, muzzleY, 4, ['#bb8fce', '#00d2d3'], 1, 2.5, 1.5, 3, 12);
+                }
+            }
+
+            findTarget() {
+                const inRange = enemies.filter(e => Math.hypot(e.x - this.x, e.y - this.y) <= this.range);
+                if (inRange.length === 0) return null;
+
+                if (this.targetMode === 'STRONGEST') {
+                    return inRange.reduce((best, cur) => (cur.hp + cur.shield > best.hp + best.shield ? cur : best), inRange[0]);
+                } else if (this.targetMode === 'SHIELDED') {
+                    return inRange.reduce((best, cur) => {
+                        if (cur.shield > 0 && best.shield <= 0) return cur;
+                        if (cur.shield > best.shield) return cur;
+                        return best;
+                    }, inRange[0]);
+                } else if (this.targetMode === 'WEAKEST') {
+                    return inRange.reduce((best, cur) => (cur.hp + cur.shield < best.hp + best.shield ? cur : best), inRange[0]);
+                } else {
+                    // FIRST: 推進距離最遠者優先
+                    return inRange.reduce((best, cur) => (cur.distanceTraveled > best.distanceTraveled ? cur : best), inRange[0]);
+                }
+            }
+
+            draw() {
+                if (selectedTower === this || movingTower === this) {
+                    ctx.save();
+                    ctx.strokeStyle = movingTower === this ? 'rgba(52, 152, 219, 0.9)' : 'rgba(241, 196, 15, 0.8)';
+                    ctx.fillStyle = movingTower === this ? 'rgba(52, 152, 219, 0.14)' : 'rgba(241, 196, 15, 0.09)';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.range, 0, Math.PI * 2);
+                    ctx.stroke();
+                    ctx.fill();
+                    ctx.restore();
+                }
+
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+                ctx.beginPath();
+                ctx.arc(this.x + 2, this.y + 3, TOWER_RADIUS, 0, Math.PI * 2);
+                ctx.fill();
+
+                const baseColors = {
+                    GUN: '#2980b9',
+                    CANNON: '#c0392b',
+                    FROST: '#0984e3',
+                    PLASMA: '#8e44ad'
+                };
+                ctx.fillStyle = baseColors[this.type];
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, TOWER_RADIUS, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = this.level === 3 ? '#f1c40f' : (this.level === 2 ? '#ecf0f1' : '#1f2d3a');
+                ctx.lineWidth = this.level === 3 ? 3 : 2;
+                ctx.stroke();
+
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+                const rx = -this.recoil;
+
+                if (this.type === 'GUN') {
+                    ctx.fillStyle = '#dfe6e9';
+                    if (this.level === 1) {
+                        ctx.fillRect(rx + 4, -2.5, 15, 5);
+                    } else if (this.level === 2) {
+                        ctx.fillRect(rx + 4, -5, 16, 3.5);
+                        ctx.fillRect(rx + 4, 1.5, 16, 3.5);
+                    } else {
+                        ctx.fillStyle = '#ffeaa7';
+                        ctx.fillRect(rx + 4, -6, 17, 3);
+                        ctx.fillRect(rx + 6, -1.5, 17, 3);
+                        ctx.fillRect(rx + 4, 3, 17, 3);
+                    }
+                } else if (this.type === 'CANNON') {
+                    ctx.fillStyle = '#2d3436';
+                    ctx.fillRect(rx + 2, -5.5, 15, 11);
+                    ctx.fillStyle = '#f39c12';
+                    ctx.fillRect(rx + 14, -6.5, 4, 13);
+                } else if (this.type === 'FROST') {
+                    ctx.fillStyle = '#81ecec';
+                    ctx.beginPath();
+                    ctx.moveTo(rx + 18, 0);
+                    ctx.lineTo(rx + 4, -6);
+                    ctx.lineTo(rx + 4, 6);
+                    ctx.closePath();
+                    ctx.fill();
+                } else if (this.type === 'PLASMA') {
+                    ctx.fillStyle = '#d6a2e8';
+                    ctx.fillRect(rx + 3, -5.5, 16, 3);
+                    ctx.fillRect(rx + 3, 2.5, 16, 3);
+                    ctx.fillStyle = '#00d2d3';
+                    ctx.fillRect(rx + 6, -1.5, 11, 3);
+                }
+
+                ctx.fillStyle = '#ecf0f1';
+                ctx.beginPath();
+                ctx.arc(0, 0, 6, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+
+                if (this.onHighGround) {
+                    ctx.fillStyle = '#f1c40f';
+                    ctx.font = 'bold 10px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('▲', this.x + 12, this.y - 10);
+                }
+
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 10px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(`★${this.level}`, this.x, this.y + 24);
+            }
+        }
+
+        // ========================
+        // 投射物類別
+        // ========================
+        class Projectile {
+            constructor(x, y, target, damage, config) {
+                this.x = x;
+                this.y = y;
+                this.target = target;
+                this.lastTargetX = target.x;
+                this.lastTargetY = target.y;
+                this.damage = damage;
+                this.type = config.type;
+                this.splashRadius = config.splashRadius || 0;
+                this.slowFactor = config.slowFactor || 1;
+                this.slowDuration = config.slowDuration || 0;
+                this.speed = this.type === 'CANNON' ? 6.2 : (this.type === 'FROST' ? 7.2 : 9.5);
+                this.hit = false;
+            }
+
+            update() {
+                if (enemies.includes(this.target)) {
+                    this.lastTargetX = this.target.x;
+                    this.lastTargetY = this.target.y;
+                }
+
+                const dx = this.lastTargetX - this.x;
+                const dy = this.lastTargetY - this.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist < this.speed) {
+                    this.hit = true;
+                    if (this.type === 'CANNON') {
+                        explosions.push(new Explosion(this.lastTargetX, this.lastTargetY, this.splashRadius, '#e67e22'));
+                        scorchMarks.push(new ScorchMark(this.lastTargetX, this.lastTargetY, this.splashRadius));
+                        Sound.cannonExplode();
+                        spawnBurstParticles(this.lastTargetX, this.lastTargetY, 16, ['#e67e22', '#f1c40f', '#7f8c8d'], 1.2, 4.2, 2, 4.5, 24);
+                        enemies.forEach(e => {
+                            const d = Math.hypot(e.x - this.lastTargetX, e.y - this.lastTargetY);
+                            if (d <= this.splashRadius) {
+                                const scaled = this.damage * (1 - d / (this.splashRadius * 1.55));
+                                e.takeDamage(scaled);
+                            }
+                        });
+                    } else if (this.type === 'FROST') {
+                        explosions.push(new Explosion(this.lastTargetX, this.lastTargetY, this.splashRadius, '#74b9ff'));
+                        spawnBurstParticles(this.lastTargetX, this.lastTargetY, 12, ['#74b9ff', '#dff9fb', '#00d2d3'], 1, 3.2, 2, 4, 22);
+                        enemies.forEach(e => {
+                            const d = Math.hypot(e.x - this.lastTargetX, e.y - this.lastTargetY);
+                            if (d <= this.splashRadius) {
+                                e.takeDamage(this.damage);
+                                e.applySlow(this.slowFactor, this.slowDuration);
+                            }
+                        });
+                    } else {
+                        if (enemies.includes(this.target)) {
+                            this.target.takeDamage(this.damage);
+                            spawnBurstParticles(this.x, this.y, 4, ['#f1c40f', '#e67e22'], 0.8, 2.2, 1.5, 2.8, 12);
+                        }
+                    }
+                } else {
+                    this.x += (dx / dist) * this.speed;
+                    this.y += (dy / dist) * this.speed;
+                }
+            }
+
+            draw() {
+                if (this.type === 'CANNON') {
+                    ctx.fillStyle = '#e74c3c';
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, 5.5, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (this.type === 'FROST') {
+                    ctx.fillStyle = '#74b9ff';
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, 5, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    ctx.fillStyle = '#f1c40f';
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, 3.5, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+
+        // ========================
+        // 波次生成與無盡模式切換
+        // ========================
+        let spawnQueue = [];
+        let spawnCounter = 0;
+
+        function startNextWave() {
+            initAudio();
+            deselectTower();
+            spawnQueue = getWaveQueueByIndex(currentWaveIndex);
+            spawnCounter = 0;
+            gameState = 'SPAWNING';
+            updateBestWaveRecord(currentWaveIndex + 1);
+            document.getElementById('start-wave-btn').style.display = 'none';
+            document.getElementById('endless-btn').style.display = 'none';
+            updateControlLocks();
+            updateWaveIntelBanner();
+            updateUI();
+        }
+
+        function enterEndlessMode() {
+            initAudio();
+            isEndless = true;
+            currentWaveIndex = 8; // 第 9 波 (index 8)
+            freeMovesRemaining = 1;
+            gameState = 'WAITING_START';
+            document.getElementById('endless-btn').style.display = 'none';
+            const startBtn = document.getElementById('start-wave-btn');
+            startBtn.innerText = `🚀 開始無盡防守 (第 ${currentWaveIndex + 1} 波)`;
+            startBtn.style.display = 'inline-block';
+            updateBestWaveRecord(currentWaveIndex + 1);
+            updateControlLocks();
+            updateWaveIntelBanner();
+            updateUI();
+        }
+
+        function resetGame() {
+            initAudio();
+            baseHp = 5;
+            gold = 220;
+            currentWaveIndex = 0;
+            isEndless = false;
+            freeMovesRemaining = 1;
+            isPaused = false;
+            selectedTower = null;
+            movingTower = null;
+            gameState = 'WAITING_START';
+
+            towers.length = 0;
+            enemies.length = 0;
+            projectiles.length = 0;
+            explosions.length = 0;
+            particles.length = 0;
+            scorchMarks.length = 0;
+            floatingTexts.length = 0;
+            laserBeams.length = 0;
+            spawnQueue = [];
+            spawnCounter = 0;
+
+            const startBtn = document.getElementById('start-wave-btn');
+            startBtn.innerText = '🚀 開始防守 (第 1 波)';
+            startBtn.style.display = 'inline-block';
+            document.getElementById('endless-btn').style.display = 'none';
+
+            const pauseBtn = document.getElementById('pause-btn');
+            pauseBtn.innerText = '⏸️ 暫停 (Space)';
+            pauseBtn.style.background = '#e67e22';
+
+            deselectTower();
+            updateControlLocks();
+            updateWaveIntelBanner();
+            updateUI();
+        }
+
+        function handleSpawning() {
+            if (gameState === 'SPAWNING') {
+                if (spawnQueue.length > 0) {
+                    spawnCounter++;
+                    if (spawnCounter >= spawnQueue[0].delay) {
+                        const nextEnemy = spawnQueue.shift();
+                        enemies.push(new Enemy(nextEnemy.type, nextEnemy.lane));
+                        spawnCounter = 0;
+                    }
+                } else {
+                    gameState = 'CLEANUP';
+                }
+            } else if (gameState === 'CLEANUP') {
+                if (enemies.length === 0) {
+                    if (!isEndless && currentWaveIndex >= waveDefinitions.length - 1) {
+                        gameState = 'VICTORY';
+                        updateBestWaveRecord(8);
+                        document.getElementById('endless-btn').style.display = 'inline-block';
+                    } else {
+                        currentWaveIndex++;
+                        freeMovesRemaining = 1; // 新波次整備期重置 1 次免費搬遷
+                        updateBestWaveRecord(currentWaveIndex + 1);
+                        gameState = 'WAITING_START';
+                        const startBtn = document.getElementById('start-wave-btn');
+                        startBtn.innerText = isEndless
+                            ? `🚀 開始無盡防守 (第 ${currentWaveIndex + 1} 波)`
+                            : `🚀 開始防守 (第 ${currentWaveIndex + 1} 波)`;
+                        startBtn.style.display = 'inline-block';
+                    }
+                    updateControlLocks();
+                    updateWaveIntelBanner();
+                    updateUI();
+                }
+            }
+        }
+
+        const buildButtons = [
+            document.getElementById('btn-tower-gun'),
+            document.getElementById('btn-tower-cannon'),
+            document.getElementById('btn-tower-frost'),
+            document.getElementById('btn-tower-plasma')
+        ];
+
+        function updateControlLocks() {
+            const isWaveRunning = (gameState === 'SPAWNING' || gameState === 'CLEANUP');
+            const badge = document.getElementById('phase-badge');
+            const buildLabel = document.getElementById('build-menu-label');
+
+            if (isWaveRunning) {
+                badge.innerText = '⚠️ 防守交戰中 (全操作與索敵鎖定)';
+                badge.style.color = '#e74c3c';
+                buildButtons.forEach(b => b.disabled = true);
+                buildLabel.style.color = '#777';
+            } else if (gameState === 'GAMEOVER') {
+                badge.innerText = '💀 防線失守';
+                badge.style.color = '#e74c3c';
+                buildButtons.forEach(b => b.disabled = true);
+                buildLabel.style.color = '#777';
+            } else if (gameState === 'VICTORY') {
+                badge.innerText = '🏆 8波通關 (可進入無盡)';
+                badge.style.color = '#f1c40f';
+                buildButtons.forEach(b => b.disabled = true);
+                buildLabel.style.color = '#777';
+            } else {
+                badge.innerText = `狀態: 整備中 (免費搬遷剩 ${freeMovesRemaining} 次)`;
+                badge.style.color = '#2ecc71';
+                buildButtons.forEach(b => b.disabled = false);
+                buildLabel.style.color = '#fff';
+            }
+
+            if (selectedTower) {
+                selectTower(selectedTower);
+            }
+        }
+
+        // ========================
+        // 滑鼠互動與地形提示
+        // ========================
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            mouseX = e.clientX - rect.left;
+            mouseY = e.clientY - rect.top;
+            isMouseOverCanvas = true;
+            updateTileHint();
+        });
+
+        canvas.addEventListener('mouseleave', () => {
+            isMouseOverCanvas = false;
+            document.getElementById('tile-status-text').innerText =
+                '🗺️ 移動滑鼠至地圖格查看地形效果（⛰️高地：射程+25%、傷害+10% ｜ 🪨障礙物：不可建造）';
+        });
+
+        function updateTileHint() {
+            const { col, row } = pixelToGrid(mouseX, mouseY);
+            const hintEl = document.getElementById('tile-status-text');
+            if (col < 0 || col >= GRID_COLS || row < 0 || row >= GRID_ROWS) return;
+
+            const existing = towers.find(t => t.col === col && t.row === row);
+            const names = { GUN: '機槍塔', CANNON: '迫擊砲塔', FROST: '冰霜塔', PLASMA: '電漿塔' };
+            if (existing) {
+                hintEl.innerHTML = `🏰 已部署 <strong>${names[existing.type]} ★${existing.level}</strong>（傷害:${existing.damage} / 射程:${existing.range} / ${TARGET_MODE_LABELS[existing.targetMode]}${existing.onHighGround ? ' ｜ <span style="color:#f1c40f;">▲高地強化中</span>' : ''}）`;
+                return;
+            }
+
+            const tile = terrainGrid[row][col];
+            if (tile === 'HIGHGROUND') {
+                hintEl.innerHTML = '⛰️ <span style="color:#f1c40f; font-weight:bold;">高地戰術台</span>：可建造防禦塔，獲得 <strong>射程 +25%</strong> 與 <strong>傷害 +10%</strong> 戰術加成！';
+            } else if (tile === 'OBSTACLE') {
+                hintEl.innerHTML = '🪨 <span style="color:#e74c3c; font-weight:bold;">天然障礙物</span>：地形險峻，無法建造防禦塔。';
+            } else if (tile === 'ROAD') {
+                hintEl.innerHTML = '🛤️ <span style="color:#d7ccc8; font-weight:bold;">敵軍行軍幹道</span>：敵軍會沿此路線往右側主基地推進。';
+            } else {
+                hintEl.innerHTML = '🌿 <span style="color:#2ecc71; font-weight:bold;">平緩草地</span>：標準可建造區域。';
+            }
+        }
+
+        canvas.addEventListener('click', (e) => {
+            initAudio();
+            if (gameState === 'GAMEOVER') {
+                resetGame();
+                return;
+            }
+            if (isPaused) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const clickY = e.clientY - rect.top;
+            const { col, row } = pixelToGrid(clickX, clickY);
+            const isWaveRunning = (gameState === 'SPAWNING' || gameState === 'CLEANUP');
+
+            // 執行防禦塔搬遷落點
+            if (movingTower) {
+                if (isWaveRunning) {
+                    movingTower = null;
+                    deselectTower();
+                    return;
+                }
+                if (!checkValidGridPlacement(col, row, movingTower)) return;
+
+                const moveFee = getMoveCost(movingTower);
+                if (gold < moveFee) return;
+
+                if (moveFee === 0) {
+                    freeMovesRemaining = Math.max(0, freeMovesRemaining - 1);
+                    floatingTexts.push(new FloatingText(clickX, clickY - 12, '免費搬遷!', '#2ecc71'));
+                } else {
+                    gold -= moveFee;
+                    floatingTexts.push(new FloatingText(clickX, clickY - 12, `搬遷 -$${moveFee}`, '#f39c12'));
+                }
+
+                movingTower.col = col;
+                movingTower.row = row;
+                const pos = gridToPixel(col, row);
+                movingTower.x = pos.x;
+                movingTower.y = pos.y;
+                movingTower.applyStats();
+                const relocatedTower = movingTower;
+                movingTower = null;
+                Sound.buildOrUpgrade();
+                updateControlLocks();
+                selectTower(relocatedTower);
+                updateUI();
+                updateTileHint();
+                return;
+            }
+
+            const clickedTower = towers.find(t => t.col === col && t.row === row);
+            if (clickedTower) {
+                selectTower(clickedTower);
+                return;
+            }
+
+            if (selectedTower) {
+                deselectTower();
+                return;
+            }
+
+            if (isWaveRunning || gameState === 'VICTORY') return;
+
+            const cost = towerStats[selectedTowerType][0].cost;
+            if (gold < cost) return;
+            if (!checkValidGridPlacement(col, row)) return;
+
+            towers.push(new Tower(col, row, selectedTowerType));
+            gold -= cost;
+            Sound.buildOrUpgrade();
+            updateUI();
+            updateTileHint();
+        });
+
+        function selectTower(t) {
+            selectedTower = t;
+            const menu = document.getElementById('upgrade-menu');
+            const info = document.getElementById('tower-info-text');
+            const btnTarget = document.getElementById('btn-target-mode');
+            const btnUpgrade = document.getElementById('btn-upgrade-tower');
+            const btnSell = document.getElementById('btn-sell-tower');
+            const btnMove = document.getElementById('btn-move-tower');
+            const isWaveRunning = (gameState === 'SPAWNING' || gameState === 'CLEANUP');
+            const names = { GUN: '機槍塔', CANNON: '迫擊砲', FROST: '冰霜塔', PLASMA: '電漿塔' };
+
+            menu.style.display = 'flex';
+            info.innerText = `${names[t.type]} ★${t.level} (攻:${t.damage}${t.onHighGround ? ' ▲高地' : ''})`;
+
+            // 防守交戰期間嚴格鎖定「優先鎖定目標」按鈕
+            if (isWaveRunning) {
+                btnTarget.innerText = `🔒 ${TARGET_MODE_LABELS[t.targetMode].replace('🎯 ', '')}`;
+                btnTarget.disabled = true;
+            } else {
+                btnTarget.innerText = TARGET_MODE_LABELS[t.targetMode];
+                btnTarget.disabled = false;
+            }
+
+            if (t.level < 3) {
+                const upCost = towerStats[t.type][t.level].cost;
+                btnUpgrade.style.display = 'inline-block';
+                if (isWaveRunning) {
+                    btnUpgrade.innerText = '🔒 防守中';
+                    btnUpgrade.disabled = true;
+                } else if (gold >= upCost) {
+                    btnUpgrade.innerText = `升級 Lv.${t.level + 1} ($${upCost})`;
+                    btnUpgrade.style.background = '#27ae60';
+                    btnUpgrade.disabled = false;
+                } else {
+                    btnUpgrade.innerText = `升級 ($${upCost}) 金幣不足`;
+                    btnUpgrade.disabled = true;
+                }
+            } else {
+                btnUpgrade.style.display = 'none';
+            }
+
+            // 搬遷按鈕顯示免費配額或 20% 費用
+            if (isWaveRunning) {
+                btnMove.innerText = '🔒 防守中';
+                btnMove.disabled = true;
+            } else {
+                const moveFee = getMoveCost(t);
+                if (moveFee === 0) {
+                    btnMove.innerText = `📍 免費搬遷 (本波剩${freeMovesRemaining}次)`;
+                    btnMove.style.background = '#2980b9';
+                    btnMove.disabled = false;
+                } else if (gold >= moveFee) {
+                    btnMove.innerText = `📍 付費搬遷 ($${moveFee})`;
+                    btnMove.style.background = '#d35400';
+                    btnMove.disabled = false;
+                } else {
+                    btnMove.innerText = `📍 搬遷 ($${moveFee}) 金幣不足`;
+                    btnMove.disabled = true;
+                }
+            }
+
+            const refund = Math.floor(t.totalInvested * 0.65);
+            if (isWaveRunning) {
+                btnSell.innerText = '🔒 防守中';
+                btnSell.disabled = true;
+            } else {
+                btnSell.innerText = `拆除 (退$${refund})`;
+                btnSell.disabled = false;
+            }
+        }
+
+        function deselectTower() {
+            selectedTower = null;
+            movingTower = null;
+            document.getElementById('upgrade-menu').style.display = 'none';
+        }
+
+        // 索敵策略切換（嚴格限制僅能在整備階段調整，防守交戰中禁止操作）
+        document.getElementById('btn-target-mode').addEventListener('click', (e) => {
+            e.stopPropagation();
+            initAudio();
+            if (isPaused || gameState === 'SPAWNING' || gameState === 'CLEANUP') return;
+            if (!selectedTower || movingTower) return;
+            selectedTower.cycleTargetMode();
+            selectTower(selectedTower);
+            updateTileHint();
+        });
+
+        document.getElementById('btn-upgrade-tower').addEventListener('click', (e) => {
+            e.stopPropagation();
+            initAudio();
+            if (isPaused || gameState === 'SPAWNING' || gameState === 'CLEANUP') return;
+            if (!selectedTower || movingTower) return;
+            if (selectedTower.upgrade()) {
+                updateUI();
+                selectTower(selectedTower);
+            }
+        });
+
+        document.getElementById('btn-move-tower').addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (isPaused || gameState === 'SPAWNING' || gameState === 'CLEANUP') return;
+            if (!selectedTower) return;
+            const moveFee = getMoveCost(selectedTower);
+            if (gold < moveFee) return;
+
+            movingTower = selectedTower;
+            const btnMove = document.getElementById('btn-move-tower');
+            btnMove.innerText = '請點選目標方格...';
+            btnMove.style.background = '#e67e22';
+            document.getElementById('tower-info-text').innerText =
+                moveFee === 0 ? '點選草地或高地格免費重新部署' : `點選目標格完成搬遷 (將扣除 $${moveFee})`;
+            document.getElementById('btn-upgrade-tower').disabled = true;
+            document.getElementById('btn-sell-tower').disabled = true;
+        });
+
+        document.getElementById('btn-sell-tower').addEventListener('click', (e) => {
+            e.stopPropagation();
+            initAudio();
+            if (isPaused || gameState === 'SPAWNING' || gameState === 'CLEANUP') return;
+            if (movingTower) return;
+            if (selectedTower) {
+                const refund = Math.floor(selectedTower.totalInvested * 0.65);
+                gold += refund;
+                const idx = towers.indexOf(selectedTower);
+                if (idx > -1) towers.splice(idx, 1);
+                deselectTower();
+                updateUI();
+            }
+        });
+
+        document.getElementById('btn-close-upgrade').addEventListener('click', (e) => {
+            e.stopPropagation();
+            deselectTower();
+        });
+
+        function updateUI() {
+            document.getElementById('hp-display').innerText = baseHp;
+            document.getElementById('gold-display').innerText = gold;
+            document.getElementById('wave-display').innerText = isEndless
+                ? `${currentWaveIndex + 1} (無盡)`
+                : `${currentWaveIndex + 1} / ${waveDefinitions.length}`;
+            document.getElementById('best-wave-display').innerText = `第 ${bestWaveRecord} 波`;
+        }
+
+        function togglePause() {
+            if (gameState === 'GAMEOVER' || gameState === 'VICTORY') return;
+            isPaused = !isPaused;
+            document.getElementById('pause-btn').innerText = isPaused ? '▶️ 繼續 (Space)' : '⏸️ 暫停 (Space)';
+            document.getElementById('pause-btn').style.background = isPaused ? '#27ae60' : '#e67e22';
+        }
+
+        document.getElementById('pause-btn').addEventListener('click', () => {
+            initAudio();
+            togglePause();
+        });
+        document.getElementById('start-wave-btn').addEventListener('click', startNextWave);
+        document.getElementById('endless-btn').addEventListener('click', enterEndlessMode);
+        document.getElementById('restart-btn').addEventListener('click', resetGame);
+
+        const helpModal = document.getElementById('help-modal');
+        document.getElementById('help-btn').addEventListener('click', () => {
+            initAudio();
+            helpModal.style.display = 'flex';
+            if (!isPaused && gameState !== 'GAMEOVER' && gameState !== 'VICTORY') togglePause();
+        });
+        document.getElementById('modal-close-btn').addEventListener('click', () => {
+            helpModal.style.display = 'none';
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                e.preventDefault();
+                initAudio();
+                togglePause();
+            } else if (e.key === 'Escape') {
+                helpModal.style.display = 'none';
+                deselectTower();
+            }
+        });
+
+        const towerTypeMap = {
+            'btn-tower-gun': 'GUN',
+            'btn-tower-cannon': 'CANNON',
+            'btn-tower-frost': 'FROST',
+            'btn-tower-plasma': 'PLASMA'
+        };
+
+        buildButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (isPaused || gameState === 'SPAWNING' || gameState === 'CLEANUP') return;
+                initAudio();
+                selectedTowerType = towerTypeMap[btn.id];
+                buildButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                deselectTower();
+            });
+        });
+
+        // ========================
+        // 地圖、道路層次與基地繪製
+        // ========================
+        function drawTerrainAndDecor() {
+            const isPrep = (gameState === 'WAITING_START' || movingTower !== null);
+
+            for (let r = 0; r < GRID_ROWS; r++) {
+                for (let c = 0; c < GRID_COLS; c++) {
+                    const x = c * TILE_SIZE;
+                    const y = r * TILE_SIZE;
+                    const tile = terrainGrid[r][c];
+
+                    ctx.fillStyle = (r + c) % 2 === 0 ? '#243522' : '#21311f';
+                    ctx.fillRect(x, y, TILE_SIZE, TILE_SIZE);
+
+                    if (tile === 'GRASS') {
+                        const dec = decorGrid[r][c];
+                        if (dec && dec.type === 'TUFT') {
+                            const cx = x + 20 + dec.ox;
+                            const cy = y + 20 + dec.oy;
+                            ctx.strokeStyle = '#334d30';
+                            ctx.lineWidth = 1.5;
+                            ctx.beginPath();
+                            ctx.moveTo(cx - 3, cy + 2);
+                            ctx.lineTo(cx - 5, cy - 3);
+                            ctx.moveTo(cx, cy + 2);
+                            ctx.lineTo(cx, cy - 4);
+                            ctx.moveTo(cx + 3, cy + 2);
+                            ctx.lineTo(cx + 5, cy - 3);
+                            ctx.stroke();
+                            if (dec.hasFlower) {
+                                ctx.fillStyle = '#f1c40f';
+                                ctx.beginPath();
+                                ctx.arc(cx, cy - 4, 1.8, 0, Math.PI * 2);
+                                ctx.fill();
+                            }
+                        }
+                    } else if (tile === 'HIGHGROUND') {
+                        ctx.fillStyle = '#3b3a30';
+                        ctx.fillRect(x + 3, y + 3, TILE_SIZE - 6, TILE_SIZE - 6);
+                        ctx.fillStyle = '#524f3e';
+                        ctx.fillRect(x + 5, y + 5, TILE_SIZE - 10, TILE_SIZE - 10);
+                        ctx.strokeStyle = '#d4ac0d';
+                        ctx.lineWidth = 1.6;
+                        ctx.strokeRect(x + 4.5, y + 4.5, TILE_SIZE - 9, TILE_SIZE - 9);
+
+                        ctx.fillStyle = 'rgba(241, 196, 15, 0.45)';
+                        ctx.font = 'bold 11px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText('▲', x + 20, y + 24);
+                    } else if (tile === 'OBSTACLE') {
+                        if (decorGrid[r][c] === 'WATER') {
+                            ctx.fillStyle = '#1b4f72';
+                            ctx.beginPath();
+                            ctx.roundRect(x + 4, y + 4, TILE_SIZE - 8, TILE_SIZE - 8, 8);
+                            ctx.fill();
+                            ctx.strokeStyle = '#5dade2';
+                            ctx.lineWidth = 1.2;
+                            ctx.beginPath();
+                            ctx.arc(x + 20, y + 20, 8, 0.2, 2.4);
+                            ctx.stroke();
+                        } else {
+                            ctx.fillStyle = '#424949';
+                            ctx.beginPath();
+                            ctx.arc(x + 17, y + 22, 11, 0, Math.PI * 2);
+                            ctx.arc(x + 25, y + 18, 9, 0, Math.PI * 2);
+                            ctx.fill();
+                            ctx.fillStyle = '#707b7c';
+                            ctx.beginPath();
+                            ctx.arc(x + 15, y + 19, 7, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    }
+
+                    if (isPrep && (tile === 'GRASS' || tile === 'HIGHGROUND')) {
+                        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+                        ctx.lineWidth = 1;
+                        ctx.strokeRect(x, y, TILE_SIZE, TILE_SIZE);
+                    }
+                }
+            }
+        }
+
+        function drawLayeredRoads() {
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+
+            ctx.strokeStyle = '#3b2c23';
+            ctx.lineWidth = ROAD_WIDTH + 12;
+            for (let pList of allPaths) {
+                ctx.beginPath();
+                ctx.moveTo(pList[0].x, pList[0].y);
+                for (let i = 1; i < pList.length; i++) ctx.lineTo(pList[i].x, pList[i].y);
+                ctx.stroke();
+            }
+
+            ctx.strokeStyle = '#5c4536';
+            ctx.lineWidth = ROAD_WIDTH + 5;
+            for (let pList of allPaths) {
+                ctx.beginPath();
+                ctx.moveTo(pList[0].x, pList[0].y);
+                for (let i = 1; i < pList.length; i++) ctx.lineTo(pList[i].x, pList[i].y);
+                ctx.stroke();
+            }
+
+            ctx.strokeStyle = '#8d6e63';
+            ctx.lineWidth = ROAD_WIDTH;
+            for (let pList of allPaths) {
+                ctx.beginPath();
+                ctx.moveTo(pList[0].x, pList[0].y);
+                for (let i = 1; i < pList.length; i++) ctx.lineTo(pList[i].x, pList[i].y);
+                ctx.stroke();
+            }
+
+            ctx.strokeStyle = '#a18276';
+            ctx.lineWidth = ROAD_WIDTH - 18;
+            for (let pList of allPaths) {
+                ctx.beginPath();
+                ctx.moveTo(pList[0].x, pList[0].y);
+                for (let i = 1; i < pList.length; i++) ctx.lineTo(pList[i].x, pList[i].y);
+                ctx.stroke();
+            }
+
+            for (let p of roadPebbles) {
+                ctx.fillStyle = p.color;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            if (gameState === 'WAITING_START') {
+                ctx.save();
+                ctx.strokeStyle = 'rgba(255, 234, 167, 0.35)';
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([10, 14]);
+                ctx.lineDashOffset = -(globalTick * 0.8);
+                for (let pList of allPaths) {
+                    ctx.beginPath();
+                    ctx.moveTo(pList[0].x, pList[0].y);
+                    for (let i = 1; i < pList.length; i++) ctx.lineTo(pList[i].x, pList[i].y);
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            drawSpawnPortal(14, pathA[0].y, 'A');
+            drawSpawnPortal(14, pathB[0].y, 'B');
+            drawBaseFortress(canvas.width - 18, pathA[pathA.length - 1].y);
+        }
+
+        function drawSpawnPortal(x, y, label) {
+            ctx.save();
+            const pulse = Math.sin(globalTick * 0.08) * 2.5;
+            ctx.fillStyle = 'rgba(231, 76, 60, 0.25)';
+            ctx.beginPath();
+            ctx.arc(x, y, 18 + pulse, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#c0392b';
+            ctx.beginPath();
+            ctx.arc(x, y, 12, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.strokeStyle = '#ff7675';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            ctx.fillStyle = '#fff';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(label, x, y + 4);
+            ctx.restore();
+        }
+
+        function drawBaseFortress(x, y) {
+            ctx.save();
+            const damaged = baseHp < maxBaseHp;
+            ctx.fillStyle = damaged ? '#d35400' : '#2980b9';
+            ctx.strokeStyle = '#ecf0f1';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.roundRect(x - 16, y - 22, 30, 44, 6);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = '#f1c40f';
+            ctx.font = 'bold 11px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('基地', x - 1, y + 4);
+            ctx.restore();
+        }
+
+        function drawLaserBeams() {
+            for (let i = laserBeams.length - 1; i >= 0; i--) {
+                const b = laserBeams[i];
+                ctx.save();
+                const alpha = b.life / b.maxLife;
+                ctx.globalAlpha = alpha;
+                ctx.strokeStyle = '#00d2d3';
+                ctx.lineWidth = 3 + b.level * 1.2;
+                ctx.beginPath();
+                ctx.moveTo(b.x1, b.y1);
+                ctx.lineTo(b.x2, b.y2);
+                ctx.stroke();
+
+                ctx.strokeStyle = '#ffffff';
+                ctx.lineWidth = 1.5;
+                ctx.stroke();
+                ctx.restore();
+
+                b.life--;
+                if (b.life <= 0) laserBeams.splice(i, 1);
+            }
+        }
+
+        function drawPlacementPreview() {
+            if (!isMouseOverCanvas || isPaused || gameState === 'GAMEOVER' || gameState === 'VICTORY') return;
+            if (!movingTower && gameState !== 'WAITING_START') return;
+            if (selectedTower && !movingTower) return;
+
+            const { col, row } = pixelToGrid(mouseX, mouseY);
+            if (col < 0 || col >= GRID_COLS || row < 0 || row >= GRID_ROWS) return;
+
+            const pos = gridToPixel(col, row);
+            const targetType = movingTower ? movingTower.type : selectedTowerType;
+            const onHG = terrainGrid[row][col] === 'HIGHGROUND';
+            const baseRange = movingTower
+                ? towerStats[movingTower.type][movingTower.level - 1].range
+                : towerStats[targetType][0].range;
+            const previewRange = Math.round(baseRange * (onHG ? 1.25 : 1.0));
+            const isValid = checkValidGridPlacement(col, row, movingTower);
+
+            ctx.save();
+            ctx.fillStyle = isValid ? 'rgba(46, 204, 113, 0.22)' : 'rgba(231, 76, 60, 0.25)';
+            ctx.fillRect(col * TILE_SIZE + 1, row * TILE_SIZE + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+            ctx.strokeStyle = isValid ? '#2ecc71' : '#e74c3c';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(col * TILE_SIZE + 1, row * TILE_SIZE + 1, TILE_SIZE - 2, TILE_SIZE - 2);
+
+            if (isValid) {
+                ctx.strokeStyle = onHG ? 'rgba(241, 196, 15, 0.85)' : 'rgba(46, 204, 113, 0.7)';
+                ctx.fillStyle = onHG ? 'rgba(241, 196, 15, 0.1)' : 'rgba(46, 204, 113, 0.08)';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, previewRange, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.fill();
+            }
+
+            ctx.globalAlpha = 0.65;
+            const previewColors = { GUN: '#2980b9', CANNON: '#c0392b', FROST: '#0984e3', PLASMA: '#8e44ad' };
+            ctx.fillStyle = isValid ? previewColors[targetType] : '#c0392b';
+            ctx.beginPath();
+            ctx.arc(pos.x, pos.y, TOWER_RADIUS, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        function drawOverlayMessage() {
+            if (isPaused) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#f1c40f';
+                ctx.font = 'bold 38px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('遊戲已暫停', canvas.width / 2, canvas.height / 2);
+            } else if (gameState === 'GAMEOVER') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#e74c3c';
+                ctx.font = 'bold 42px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText(`GAME OVER - 止步於第 ${currentWaveIndex + 1} 波`, canvas.width / 2, canvas.height / 2 - 20);
+                ctx.fillStyle = '#f1c40f';
+                ctx.font = 'bold 20px sans-serif';
+                ctx.fillText(`🏆 歷史最高紀錄：第 ${bestWaveRecord} 波`, canvas.width / 2, canvas.height / 2 + 16);
+                ctx.fillStyle = '#ecf0f1';
+                ctx.font = 'bold 16px sans-serif';
+                ctx.fillText('點擊畫面或上方「重新開始」再次挑戰', canvas.width / 2, canvas.height / 2 + 50);
+            } else if (gameState === 'VICTORY') {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#2ecc71';
+                ctx.font = 'bold 40px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('VICTORY! 雙路8波戰線全數守住', canvas.width / 2, canvas.height / 2 - 22);
+                ctx.fillStyle = '#f1c40f';
+                ctx.font = 'bold 19px sans-serif';
+                ctx.fillText('點擊上方「♾️ 進入無盡生存模式」挑戰極限波次，或「重新開始」', canvas.width / 2, canvas.height / 2 + 22);
+            }
+        }
+
+        // ========================
+        // 主遊戲迴圈 (鎖定 60 FPS)
+        // ========================
+        let lastTime = 0;
+        const frameInterval = 1000 / 60;
+
+        function gameLoop(timestamp) {
+            if (!timestamp) timestamp = performance.now();
+            const deltaTime = timestamp - lastTime;
+
+            if (deltaTime < frameInterval) {
+                requestAnimationFrame(gameLoop);
+                return;
+            }
+            lastTime = timestamp - (deltaTime % frameInterval);
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawTerrainAndDecor();
+            drawLayeredRoads();
+
+            for (let i = scorchMarks.length - 1; i >= 0; i--) {
+                scorchMarks[i].draw();
+                if (!isPaused && scorchMarks[i].update()) scorchMarks.splice(i, 1);
+            }
+
+            if (!isPaused && gameState !== 'GAMEOVER' && gameState !== 'VICTORY') {
+                globalTick++;
+                handleSpawning();
+
+                for (let i = enemies.length - 1; i >= 0; i--) {
+                    const enemy = enemies[i];
+                    if (enemy.update()) {
+                        enemies.splice(i, 1);
+                    } else if (enemy.hp <= 0) {
+                        gold += enemy.reward;
+                        spawnBurstParticles(enemy.x, enemy.y, 12, [enemy.color, '#f1c40f'], 1, 3.5, 2, 4, 20);
+                        floatingTexts.push(new FloatingText(enemy.x, enemy.y - 10, `+$${enemy.reward}`, '#f1c40f'));
+                        enemies.splice(i, 1);
+                        if (selectedTower && !movingTower) selectTower(selectedTower);
+                    }
+                }
+
+                towers.forEach(t => t.update());
+
+                for (let i = projectiles.length - 1; i >= 0; i--) {
+                    const p = projectiles[i];
+                    p.update();
+                    if (p.hit) {
+                        projectiles.splice(i, 1);
+                    } else if (!enemies.includes(p.target) && p.splashRadius === 0) {
+                        projectiles.splice(i, 1);
+                    }
+                }
+
+                for (let i = explosions.length - 1; i >= 0; i--) {
+                    if (explosions[i].update()) explosions.splice(i, 1);
+                }
+
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    if (particles[i].update()) particles.splice(i, 1);
+                }
+
+                for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                    if (floatingTexts[i].update()) floatingTexts.splice(i, 1);
+                }
+            }
+
+            enemies.forEach(e => e.draw());
+            towers.forEach(t => t.draw());
+            drawLaserBeams();
+            projectiles.forEach(p => p.draw());
+            explosions.forEach(exp => exp.draw());
+            particles.forEach(pt => pt.draw());
+            floatingTexts.forEach(ft => ft.draw());
+
+            drawPlacementPreview();
+
+            if (baseHp <= 0 && gameState !== 'GAMEOVER') {
+                baseHp = 0;
+                gameState = 'GAMEOVER';
+                updateControlLocks();
+                updateWaveIntelBanner();
+            }
+
+            updateUI();
+            drawOverlayMessage();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        updateControlLocks();
+        updateWaveIntelBanner();
+        updateUI();
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>
